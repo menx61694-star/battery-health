@@ -36,8 +36,10 @@ object HistoryCsvCodec {
                     require(time > 0L && level in 0..100) { "Out-of-range sample on CSV row ${index + 2}." }
                     val temperature = row[4].optionalDouble(index)
                     val voltage = row[5].optionalInt(index)
+                    require(voltage == null || voltage >= 0) { "Out-of-range voltage on CSV row ${index + 2}." }
                     val current = row[6].optionalDouble(index)
                     val chargeCounter = row[9].optionalInt(index)
+                    require(chargeCounter == null || chargeCounter >= 0) { "Out-of-range charge counter on CSV row ${index + 2}." }
                     val screenOn = when (row[10]) {
                         "" -> null
                         "screen_on" -> true
@@ -54,7 +56,7 @@ object HistoryCsvCodec {
                         ?: error("Invalid session timestamp on CSV row ${index + 2}.")
                     val startLevel = row[2].toIntOrNull()
                         ?: error("Invalid session start level on CSV row ${index + 2}.")
-                    val endLevel = row[3].toIntOrNull()
+                    val endLevel = row[3].optionalInt(index)
                     val type = row[11]
                     val endTime = if (!hasEndTimestamp || row[12].isBlank()) {
                         null

@@ -96,5 +96,31 @@ class BatteryHealthDiagnosticsTest {
 
     @Test fun rejectsHealthRatioAboveDesignCapacity() {
         assertNull(BatteryHealthDiagnostics.healthPercent(4_000_000L, 4_100_000L))
+        assertEquals(102, BatteryHealthDiagnostics.rawHealthRatioPercent(4_000_000L, 4_100_000L))
+    }
+
+    @Test fun normalizesMahAndUahKernelValuesAndRejectsImplausibleOnes() {
+        assertEquals(5_000_000L, BatteryHealthDiagnostics.normalizeCapacityUah(5_000L))
+        assertEquals(4_500_000L, BatteryHealthDiagnostics.normalizeCapacityUah(4_500_000L))
+        assertNull(BatteryHealthDiagnostics.normalizeCapacityUah(0L))
+        assertNull(BatteryHealthDiagnostics.normalizeCapacityUah(-500L))
+        assertNull(BatteryHealthDiagnostics.normalizeCapacityUah(50_000L))
+        assertNull(BatteryHealthDiagnostics.normalizeCapacityUah(100_000_000L))
+    }
+
+    @Test fun evaluateReportsClearReasonOnRejectionAndNullReasonOnSuccess() {
+        val ok = BatteryHealthDiagnostics.evaluateFullChargeCapacity(samples())
+        assertEquals(4_000_000L, ok.estimate?.fullChargeCapacityUah)
+        assertNull(ok.reason)
+
+        val tooFew = BatteryHealthDiagnostics.evaluateFullChargeCapacity(samples().take(3))
+        assertNull(tooFew.estimate)
+        assertEquals(true, tooFew.reason?.contains("at least 8"))
+
+        val shortWindow = BatteryHealthDiagnostics.evaluateFullChargeCapacity(
+            samples().mapIndexed { index, sample -> sample.copy(time = 1_000_000L + index * 60_000L) }
+        )
+        assertNull(shortWindow.estimate)
+        assertEquals(true, shortWindow.reason?.contains("30 minutes"))
     }
 }

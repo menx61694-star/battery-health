@@ -19,4 +19,10 @@ class ChargingAnimationStyleTest {
     @Test fun unknownPreferenceFallsBackToFuturisticRing() {
         assertEquals(ChargingAnimationStyle.FUTURISTIC_RING, ChargingAnimationStyle.fromName("unknown"))
     }
+
+    @Test fun deduplicatesConnectEventsWithinTwoSeconds() {
+        assertEquals(true, ChargingAnimationDispatcher.shouldDispatchConnect(10_000L, 0L))
+        assertEquals(false, ChargingAnimationDispatcher.shouldDispatchConnect(11_500L, 10_000L))
+        assertEquals(true, ChargingAnimationDispatcher.shouldDispatchConnect(12_000L, 10_000L))
+    }
 }

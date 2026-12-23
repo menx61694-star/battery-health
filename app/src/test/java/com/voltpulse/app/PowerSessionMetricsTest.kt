@@ -54,4 +54,22 @@ class PowerSessionMetricsTest {
         assertEquals(24.0, result.screenOnPercentPerHour!!, 0.2)
         assertEquals(24.0, result.screenOffPercentPerHour!!, 0.2)
     }
+
+    @Test fun rejectsOppositeSignLevelChangeDuringSession() {
+        val risingDuringDischarge = (0..6).map { index ->
+            HistoryPoint(
+                time = 1_000_000L + index * 5L * 60_000L,
+                level = 50 + index,
+                temperatureC = 30.0,
+                voltageMv = 3900,
+                status = "Discharging",
+                source = "Battery",
+                chargeCounterUah = 2_000_000 - index * 10_000,
+                currentMa = -300.0,
+                screenOn = true
+            )
+        }
+        val result = PowerSessionMetrics.measure(ChargeSession(1_000_000L, 2_800_000L, 50, 56, "Discharging"), risingDuringDischarge)
+        assertNull(result.ratePercentPerHour)
+    }
 }

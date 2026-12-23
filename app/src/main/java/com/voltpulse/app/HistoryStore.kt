@@ -46,12 +46,26 @@ class HistoryStore(context:Context):SQLiteOpenHelper(context,"voltpulse_history.
   }
   return out
  }
+ fun capacitySamplesBetween(startTime:Long,endTime:Long):List<CapacitySample>{
+  val out=mutableListOf<CapacitySample>()
+  readableDatabase.rawQuery("SELECT time,level,charge_counter,status,source FROM samples WHERE time>=? AND time<=? ORDER BY time",arrayOf(startTime.toString(),endTime.toString())).use{c->
+   while(c.moveToNext())out+=CapacitySample(c.getLong(0),c.getInt(1),if(c.isNull(2))null else c.getInt(2),if(c.isNull(3))null else c.getString(3),if(c.isNull(4))null else c.getString(4))
+  }
+  return out
+ }
  fun samplesBetween(startTime:Long,endTime:Long):List<HistoryPoint>{
   val out=mutableListOf<HistoryPoint>()
   readableDatabase.rawQuery("SELECT time,level,temp,voltage,status,source,charge_counter,current,screen_on FROM samples WHERE time>=? AND time<=? ORDER BY time",arrayOf(startTime.toString(),endTime.toString())).use{c->
    while(c.moveToNext())out+=HistoryPoint(c.getLong(0),c.getInt(1),if(c.isNull(2))null else c.getDouble(2),if(c.isNull(3))null else c.getInt(3),if(c.isNull(4))null else c.getString(4),if(c.isNull(5))null else c.getString(5),if(c.isNull(6))null else c.getInt(6),if(c.isNull(7))null else c.getDouble(7),if(c.isNull(8))null else c.getInt(8)==1)
   }
   return out
+ }
+ fun samplesForSessions(sessions:List<ChargeSession>,now:Long=System.currentTimeMillis()):List<List<HistoryPoint>>{
+  if(sessions.isEmpty())return emptyList()
+  val minStart=sessions.minOf{it.start}
+  val maxEnd=sessions.maxOf{it.end ?: now}
+  val all=samplesBetween(minStart,maxEnd)
+  return sessions.map{s->val end=s.end ?: now;all.filter{it.time in s.start..end}}
  }
  fun sessions():List<ChargeSession>{
   val out=mutableListOf<ChargeSession>()

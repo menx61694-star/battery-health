@@ -59,4 +59,15 @@ class HistoryCsvCodecTest {
         assertNull(sample.temperatureC)
         assertNull(sample.chargeCounterUah)
     }
+
+    @Test fun rejectsCorruptEndLevelAndNegativeMeasurements() {
+        val badEndLevel = listOf(header, "session,1700000000000,80,abc,,,,,,,,Discharging,1700003600000").joinToString("\n")
+        assertTrue(runCatching { HistoryCsvCodec.parse(badEndLevel) }.isFailure)
+
+        val negVoltage = listOf(header, "sample,1700000000000,50,,30,-4000,100,Discharging,Battery,3000000,screen_on,,").joinToString("\n")
+        assertTrue(runCatching { HistoryCsvCodec.parse(negVoltage) }.isFailure)
+
+        val negCounter = listOf(header, "sample,1700000000000,50,,30,4000,100,Discharging,Battery,-100,screen_on,,").joinToString("\n")
+        assertTrue(runCatching { HistoryCsvCodec.parse(negCounter) }.isFailure)
+    }
 }

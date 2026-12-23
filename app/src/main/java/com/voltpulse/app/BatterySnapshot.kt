@@ -37,11 +37,13 @@ data class BatterySnapshot(
                 ?: return BatterySnapshot(null, "Unavailable", "Unavailable", null, null, null, null, null, "Unavailable", false)
 
             val manager = context.getSystemService(Context.BATTERY_SERVICE) as BatteryManager
-            val screenInteractive = (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
-            fun property(id: Int): Int? {
+            val screenInteractive = runCatching {
+                (context.getSystemService(Context.POWER_SERVICE) as PowerManager).isInteractive
+            }.getOrDefault(false)
+            fun property(id: Int): Int? = runCatching {
                 val value = manager.getIntProperty(id)
-                return value.takeUnless { it == Int.MIN_VALUE }
-            }
+                value.takeUnless { it == Int.MIN_VALUE }
+            }.getOrNull()
 
             val rawLevel = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
             val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100)
@@ -54,10 +56,12 @@ data class BatterySnapshot(
                 BatteryManager.BATTERY_STATUS_NOT_CHARGING -> "Not charging"
                 else -> "Unknown"
             }
-            val source = when (intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
-                BatteryManager.BATTERY_PLUGGED_AC -> "AC adapter"
-                BatteryManager.BATTERY_PLUGGED_USB -> "USB"
-                BatteryManager.BATTERY_PLUGGED_WIRELESS -> "Wireless"
+            val plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)
+            val source = when {
+                (plugged and BatteryManager.BATTERY_PLUGGED_AC) != 0 -> "AC adapter"
+                (plugged and BatteryManager.BATTERY_PLUGGED_USB) != 0 -> "USB"
+                (plugged and BatteryManager.BATTERY_PLUGGED_WIRELESS) != 0 -> "Wireless"
+                (plugged and BatteryManager.BATTERY_PLUGGED_DOCK) != 0 -> "Dock"
                 else -> "Battery"
             }
             val health = when (intent.getIntExtra(BatteryManager.EXTRA_HEALTH, -1)) {
